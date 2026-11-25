@@ -33,7 +33,9 @@ const PROJECT = process.env.PROJECT_NAME || 'Nite'
 // Nite flight starts 01.05.2026 (campaign 056); the account holds nothing else in
 // this window, but the floor keeps any older flight out if one is ever revived.
 const MIN_DATE = process.env.MIN_DATE || '2026-05-01'
-const LOOKBACK_DAYS = Number(process.env.LOOKBACK_DAYS || 180)
+// 0 = no rolling cutoff: the window always starts at MIN_DATE, so "Всё время"
+// never drifts forward (a fixed lookback silently cut the first weeks, 25.11.2026).
+const LOOKBACK_DAYS = Number(process.env.LOOKBACK_DAYS || 0)
 // checked on AD_UA over the whole flight: lead 476 / fb_pixel_lead 475 /
 // onsite_web_lead 476 — the same event, so 'lead' matches Ads Manager
 const PRIMARY_LEAD_TYPE = process.env.LEAD_TYPE || 'lead'
@@ -303,8 +305,8 @@ async function main() {
   await fs.mkdir(path.dirname(OUT_FILE), { recursive: true })
 
   const until = new Date()
-  const sinceD = new Date(until.getTime() - LOOKBACK_DAYS * 86400000)
-  const since = ymd(sinceD) < MIN_DATE ? MIN_DATE : ymd(sinceD)
+  const sinceD = LOOKBACK_DAYS > 0 ? ymd(new Date(until.getTime() - LOOKBACK_DAYS * 86400000)) : MIN_DATE
+  const since = sinceD < MIN_DATE ? MIN_DATE : sinceD
   const timeRange = JSON.stringify({ since, until: ymd(until) })
   console.log(`▶ Account ${ACCOUNT_ID} · window ${since} → ${ymd(until)}`)
 
